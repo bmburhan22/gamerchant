@@ -1,5 +1,6 @@
 /* Stacked coins, card-stack thickness, and click-to-spread card collections.
- * Pure visual layer on top of Gem Merchant's original DOM & styles.
+ * Dynamic, boundary-safe layout: containers expand or reserve internal space
+ * so stacked coins and cards NEVER overflow outside their borders.
  */
 
 :root {
@@ -23,23 +24,103 @@
   --coin-gold-edge: #614414;
 }
 
-/* ---------- 1. Bank Supply: 3D Stacked Coin Towers ---------- */
+/* ---------- 0. Dynamic Outer Layout Space (Desktop & Tablet) ---------- */
+@media (min-width: 1001px) {
+  .in-game .game {
+    --rail: clamp(260px, 21vw, 330px);
+    grid-template-rows: 30px minmax(0, 1fr) minmax(148px, auto);
+  }
+
+  .in-game .arena {
+    grid-template-columns: minmax(0, max-content) minmax(104px, 118px) minmax(112px, 128px);
+    gap: 16px;
+  }
+
+  .in-game .opponents {
+    overflow-y: auto;
+    overflow-x: hidden;
+    gap: 8px;
+  }
+
+  .in-game .opponent {
+    height: auto;
+    min-height: 0;
+    flex: none;
+    container-type: inline-size;
+    padding: 9px 10px;
+    gap: 8px;
+  }
+
+  .in-game .my-dock {
+    height: auto;
+    min-height: 0;
+    grid-template-columns: minmax(150px, 190px) minmax(0, 1fr) minmax(240px, 275px);
+    gap: 18px;
+    padding: 10px 16px;
+    align-items: center;
+  }
+}
+
+@media (max-width: 1000px) {
+  .in-game .game {
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+
+  .in-game .opponent {
+    height: auto;
+    min-height: 0;
+  }
+
+  .in-game .my-dock {
+    height: auto;
+    min-height: 0;
+  }
+}
+
+/* ---------- 1. Bank Supply: Boundary-Safe 3D Coin Towers ---------- */
+.in-game .bank {
+  overflow: visible;
+}
+
 .in-game .bank .token-row {
-  gap: 18px 12px;
-  padding: 14px 4px 12px;
-  align-items: end;
+  gap: 8px 10px;
+  padding: 6px 2px;
+  align-items: stretch;
+  justify-items: center;
 }
 
 .in-game .bank .token-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: flex-end;
-  padding-top: 22px;
   position: relative;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 6px 4px 4px;
+  box-sizing: border-box;
+}
+
+/* Reserves exact vertical space for the coin disc + stack slices BELOW it.
+   Nothing ever overlaps the label or neighboring row. */
+.coin-tower-slot {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-bottom: var(--coin-lift, 0px);
+  padding-top: 6px; /* room for hover / selected lift */
+  isolation: isolate;
+  transition: padding 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  flex: none;
 }
 
 .in-game .bank .token-disc {
   position: relative;
   z-index: 2;
   overflow: visible;
+  transform: translateY(0);
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, opacity 0.2s ease;
 }
 
@@ -51,19 +132,15 @@
 }
 
 .in-game .bank .token-button.selected .token-disc {
-  transform: translateY(calc(-1 * var(--coin-lift, 0px) - 7px));
-  box-shadow: 0 0 0 2px #f2d58a, 0 10px 18px #0007 !important;
+  transform: translateY(-5px);
+  box-shadow: 0 0 0 2px #f2d58a, 0 8px 14px #0007 !important;
 }
 
-.in-game .bank .token-button:not(:disabled):hover .token-disc {
-  transform: translateY(calc(-1 * var(--coin-lift, 0px) - 3px));
+.in-game .bank .token-button:not(:disabled):not(.selected):hover .token-disc {
+  transform: translateY(-3px);
 }
 
-.in-game .bank .token-button:not([data-coin-count="0"]) .token-disc {
-  transform: translateY(calc(-1 * var(--coin-lift, 0px)));
-}
-
-/* Individual stacked coin rims beneath the top bank disc */
+/* Individual stacked coin rims tucked strictly beneath the top disc */
 .coin-stack {
   position: absolute;
   inset: 0;
@@ -77,9 +154,9 @@
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: linear-gradient(90deg, var(--c-edge), var(--c-side) 30%, var(--c-face) 50%, var(--c-side) 70%, var(--c-edge));
+  background: linear-gradient(90deg, var(--c-edge), var(--c-side) 28%, var(--c-face) 50%, var(--c-side) 72%, var(--c-edge));
   border: 1px solid color-mix(in srgb, var(--c-edge) 75%, #fff 25%);
-  box-shadow: 0 2px 3px #0005;
+  box-shadow: 0 1px 2px #0005;
   transform: translateY(var(--slice-y, 0px));
 }
 
@@ -97,17 +174,45 @@
 }
 
 .in-game .bank .token-button > span {
-  margin-top: 10px;
+  margin-top: 6px;
+  line-height: 1.15;
+  position: relative;
+  z-index: 3;
 }
 
-/* Never draw the whole tower on the single flying coin animation */
+@media (min-width: 1001px) {
+  .in-game .bank .token-row {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(6, minmax(0, 1fr));
+    gap: 2px;
+    padding: 0;
+  }
+
+  .in-game .bank .token-button {
+    justify-content: center;
+    padding: 2px;
+  }
+
+  .in-game .bank .token-disc {
+    width: clamp(34px, 6.4cqh, 48px);
+    height: clamp(34px, 6.4cqh, 48px);
+  }
+
+  .in-game .bank .token-button > span {
+    margin-top: 4px;
+    font-size: 9px;
+  }
+}
+
+/* Hide tower slices inside flying single-coin animation clones */
 .table-flight .coin-stack,
+.table-flight .coin-tower-slot,
 .table-flight .mini-coin-stack,
 .table-flight .card-stack-layers {
   display: none !important;
 }
 
-/* ---------- 2. Player Holdings: Mini Coin Stacks + Card Stack Badges ---------- */
+/* ---------- 2. Player Holdings: Fully Contained Mini Stacks ---------- */
 .rival-resource.white { --c-face: var(--coin-white-face); --c-side: var(--coin-white-side); --c-edge: var(--coin-white-edge); }
 .rival-resource.blue  { --c-face: var(--coin-blue-face);  --c-side: var(--coin-blue-side);  --c-edge: var(--coin-blue-edge); }
 .rival-resource.green { --c-face: var(--coin-green-face); --c-side: var(--coin-green-side); --c-edge: var(--coin-green-edge); }
@@ -115,91 +220,100 @@
 .rival-resource.black { --c-face: var(--coin-black-face); --c-side: var(--coin-black-side); --c-edge: var(--coin-black-edge); }
 .rival-gold           { --c-face: var(--coin-gold-face);  --c-side: var(--coin-gold-side);  --c-edge: var(--coin-gold-edge); }
 
-/* Keep resource card overflow visible so mini card/coin stacks pop slightly */
+.rival-assets {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 0.85fr);
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  align-items: stretch;
+}
+
+.my-assets > .rival-assets {
+  max-width: 780px;
+  gap: 8px;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 0.85fr);
+}
+
+/* Every card strictly clips/contains its children and expands vertically dynamically.
+   Includes .in-game .opponent prefix to cleanly override site CSS clamp() row caps. */
 .rival-resource,
-.rival-gold {
-  overflow: visible;
-}
-
-.rival-resource .rival-token-count,
-.rival-gold > b {
-  display: inline-flex;
+.in-game .opponent .rival-resource {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto auto;
   align-items: center;
-  gap: 4px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
+  justify-items: center;
+  gap: 4px 2px;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  padding: 6px 4px 5px;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
-.mini-coin-stack {
+.my-assets .rival-resource,
+.in-game .my-assets .rival-resource {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: 6px 6px;
+  padding: 8px 8px 7px;
+  overflow: hidden;
+}
+
+.rival-resource > .gem,
+.in-game .opponent .rival-resource > .gem {
+  grid-column: 1 / -1;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.my-assets .rival-resource > .gem,
+.in-game .my-assets .rival-resource > .gem {
+  width: 28px;
+  height: 28px;
+}
+
+/* Mini stacked discount card badge: layers stay INSIDE a reserved slot */
+.card-stack-slot {
   position: relative;
   display: inline-flex;
   align-items: flex-end;
-  justify-content: center;
-  width: 13px;
-  height: 18px;
-  flex: none;
-  pointer-events: none;
+  justify-content: flex-start;
+  padding-top: var(--cs-pad-y, 0px);
+  padding-right: var(--cs-pad-x, 0px);
+  max-width: 100%;
+  isolation: isolate;
+  box-sizing: border-box;
 }
 
-.my-assets .mini-coin-stack {
-  width: 22px;
-  height: 30px;
-}
-
-.mini-coin-stack.is-empty::after {
-  content: "";
-  width: 10px;
-  height: 5px;
-  border-radius: 50%;
-  border: 1px dashed currentColor;
-  opacity: 0.35;
-}
-
-.my-assets .mini-coin-stack.is-empty::after {
-  width: 18px;
-  height: 9px;
-}
-
-.mini-coin-stack > i {
-  position: absolute;
-  left: 50%;
-  bottom: var(--mc-bottom, 0px);
-  width: 11px;
-  height: 5px;
-  transform: translateX(-50%);
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 35% 30%, color-mix(in srgb, var(--c-face) 80%, #fff), var(--c-side) 75%, var(--c-edge));
-  border: 1px solid color-mix(in srgb, var(--c-face) 55%, #fff 45%);
-  box-shadow: 0 1.5px 0 var(--c-edge), 0 2px 3px #0006;
-  transition: bottom 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.my-assets .mini-coin-stack > i {
-  width: 20px;
-  height: 9px;
-  box-shadow: 0 2px 0 var(--c-edge), 0 3px 3px #0006;
-}
-
-.my-assets .rival-resource:hover .mini-coin-stack > i,
-.my-assets .rival-gold:hover .mini-coin-stack > i {
-  bottom: calc(var(--mc-bottom, 0px) + var(--mc-hover, 0px));
-}
-
-.rival-gold .mini-coin-stack {
-  margin-top: 2px;
-}
-
-.rival-resource .mini-coin-stack.is-inline {
-  margin-left: 1px;
-}
-
-/* Mini stacked discount card badge */
-.rival-discount[data-card-count] {
+.rival-discount,
+.in-game .opponent .rival-discount {
   position: relative;
   z-index: 1;
-  overflow: visible;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  max-width: 100%;
+  height: 20px;
+  padding: 0;
+  font-size: 12px;
   font-weight: 700;
+  line-height: 1;
+  color: inherit;
+  overflow: visible;
   transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.my-assets .rival-discount,
+.in-game .my-assets .rival-discount {
+  width: 28px;
+  max-width: 100%;
+  height: 30px;
+  font-size: 18px;
 }
 
 .rival-discount[data-card-count="0"] {
@@ -227,20 +341,209 @@
   background: color-mix(in srgb, var(--c-side) 85%, #0e1915);
   box-shadow: 0 1px 2px #0006;
   transform: translate(var(--cs-x, 0px), var(--cs-y, 0px));
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .my-assets .rival-discount:hover {
-  transform: translateY(-2px);
+  transform: translate(-1px, 1px);
 }
 
-.my-assets .rival-discount:hover .card-stack-layers > i {
-  transform: translate(calc(var(--cs-x, 0px) * 1.8), calc(var(--cs-y, 0px) * 1.8));
+/* Mini coin count + stack: vertically paired inside its own grid cell (never collides horizontally!) */
+.rival-resource .rival-token-count,
+.in-game .opponent .rival-token-count,
+.rival-gold > b,
+.in-game .opponent .rival-gold > b {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  max-width: 100%;
+  min-width: 0;
 }
 
-/* Gold-edged deck thickness in market */
+.my-assets .rival-resource .rival-token-count,
+.in-game .my-assets .rival-resource .rival-token-count,
+.my-assets .rival-gold > b,
+.in-game .my-assets .rival-gold > b {
+  font-size: 18px;
+  gap: 3px;
+}
+
+.mini-coin-stack {
+  position: relative;
+  display: block;
+  width: 16px;
+  height: var(--mc-height, 6px);
+  flex: none;
+  pointer-events: none;
+  transition: height 0.2s ease;
+}
+
+.my-assets .mini-coin-stack {
+  width: 24px;
+}
+
+.mini-coin-stack.is-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 7px;
+}
+
+.mini-coin-stack.is-empty::after {
+  content: "";
+  width: 12px;
+  height: 5px;
+  border-radius: 50%;
+  border: 1px dashed currentColor;
+  opacity: 0.35;
+}
+
+.my-assets .mini-coin-stack.is-empty {
+  height: 9px;
+}
+
+.my-assets .mini-coin-stack.is-empty::after {
+  width: 18px;
+  height: 7px;
+}
+
+.mini-coin-stack > i {
+  position: absolute;
+  left: 50%;
+  bottom: var(--mc-bottom, 0px);
+  width: 14px;
+  height: 5px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 35% 30%, color-mix(in srgb, var(--c-face) 80%, #fff), var(--c-side) 75%, var(--c-edge));
+  border: 1px solid color-mix(in srgb, var(--c-face) 55%, #fff 45%);
+  box-shadow: 0 1.5px 0 var(--c-edge);
+  transition: bottom 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.my-assets .mini-coin-stack > i {
+  width: 22px;
+  height: 8px;
+  box-shadow: 0 2px 0 var(--c-edge), 0 3px 3px #0005;
+}
+
+/* Gold slot cleanly matched to sibling cards */
+.rival-gold,
+.in-game .opponent .rival-gold {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 6px 3px 5px;
+  min-width: 0;
+  overflow: hidden;
+  border-left: 1px solid #c8bd832b;
+  box-sizing: border-box;
+}
+
+.rival-gold > .gem,
+.in-game .opponent .rival-gold > .gem {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.my-assets .rival-gold {
+  padding: 8px 6px 7px;
+  gap: 6px;
+}
+
+.my-assets .rival-gold > .gem {
+  width: 26px;
+  height: 26px;
+}
+
+/* Compact phone/narrow container adaptation: keep everything inside its box */
+@container (max-width: 220px) {
+  .rival-assets {
+    gap: 3px;
+  }
+
+  .rival-resource {
+    padding: 4px 2px 3px;
+    gap: 2px 1px;
+  }
+
+  .rival-discount {
+    width: 14px;
+    height: 16px;
+    font-size: 10px;
+  }
+
+  .rival-resource .rival-token-count,
+  .rival-gold > b {
+    font-size: 10px;
+  }
+
+  .mini-coin-stack {
+    width: 12px;
+  }
+
+  .mini-coin-stack > i {
+    width: 10px;
+    height: 4px;
+  }
+
+  .rival-resource > .gem,
+  .rival-gold > .gem {
+    width: 13px;
+    height: 13px;
+  }
+}
+
+@media (max-width: 720px) {
+  .my-assets > .rival-assets {
+    gap: 4px;
+  }
+
+  .my-assets .rival-resource {
+    padding: 5px 2px 4px;
+    gap: 3px 2px;
+  }
+
+  .my-assets .rival-discount {
+    width: 20px;
+    height: 22px;
+    font-size: 13px;
+  }
+
+  .my-assets .rival-resource .rival-token-count,
+  .my-assets .rival-gold > b {
+    font-size: 13px;
+  }
+
+  .my-assets .mini-coin-stack {
+    width: 16px;
+  }
+
+  .my-assets .mini-coin-stack > i {
+    width: 14px;
+    height: 6px;
+  }
+
+  .my-assets .rival-resource > .gem,
+  .my-assets .rival-gold > .gem {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* ---------- 3. Market Deck Thickness (Stays strictly within deck gap) ---------- */
 .market .deck[data-deck-layers] {
   overflow: visible;
+  z-index: 1;
 }
 
 .deck-thickness {
@@ -260,9 +563,15 @@
   transform: translate(var(--dt-x, 0px), var(--dt-y, 0px));
 }
 
-/* ---------- 3. Collection Modal: Click-to-Spread Card Stacks ---------- */
+/* ---------- 4. Collection Modal: Dynamic Click-to-Spread Card Stacks ---------- */
+dialog.modal.modal-collection {
+  width: min(820px, calc(100vw - 24px));
+  max-width: 100%;
+}
+
 .collection-stack-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -285,6 +594,7 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  max-width: 100%;
 }
 
 .card-stack-group {
@@ -292,6 +602,9 @@
   border-radius: 10px;
   padding: 12px;
   background: #12201b99;
+  overflow: hidden;
+  max-width: 100%;
+  box-sizing: border-box;
   transition: border-color 0.2s ease, background 0.2s ease;
 }
 
@@ -318,12 +631,14 @@
   cursor: pointer;
   font: inherit;
   text-align: left;
+  gap: 8px;
 }
 
 .card-stack-header-left {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .card-stack-header-left strong {
@@ -355,22 +670,24 @@
 .card-stack-hint {
   font-size: 11px;
   color: #9cb39a;
-  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
-/* Pile container: stacked overlap vs smoothly spread grid/fan */
 .card-stack-pile {
   position: relative;
   display: flex;
   align-items: center;
   cursor: pointer;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
   transition: min-height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Collapsed (stacked) state */
 .card-stack-group:not(.is-open) .card-stack-pile {
-  min-height: 162px;
-  padding: 6px 8px 10px;
+  min-height: 168px;
+  padding: 12px 12px 14px;
   justify-content: flex-start;
 }
 
@@ -378,8 +695,8 @@
   position: absolute;
   width: 116px;
   min-height: 142px;
-  top: 6px;
-  left: calc(10px + var(--vi, 0) * 18px);
+  top: 12px;
+  left: calc(12px + var(--vi, 0) * 18px);
   transform: rotate(calc((var(--vi, 0) - var(--mid, 0)) * 2.2deg));
   z-index: calc(var(--i, 0) + 1);
   box-shadow: -4px 4px 12px #0007;
@@ -390,16 +707,17 @@
 }
 
 .card-stack-group:not(.is-open) .card-stack-pile:hover > .development {
-  left: calc(10px + var(--vi, 0) * 28px);
-  transform: rotate(calc((var(--vi, 0) - var(--mid, 0)) * 3.8deg)) translateY(-4px);
+  left: calc(12px + var(--vi, 0) * 26px);
+  transform: rotate(calc((var(--vi, 0) - var(--mid, 0)) * 3.2deg)) translateY(-3px);
 }
 
-/* Spread (open) state */
 .card-stack-group.is-open .card-stack-pile {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
   gap: 12px;
+  padding: 4px 2px;
   cursor: default;
+  overflow: visible;
 }
 
 .card-stack-group.is-open .card-stack-pile > .development {
@@ -417,7 +735,7 @@
 @keyframes cardSpreadIn {
   from {
     opacity: 0.45;
-    transform: translateX(-18px) rotate(-6deg) scale(0.95);
+    transform: translateX(-16px) rotate(-5deg) scale(0.95);
   }
   to {
     opacity: 1;
@@ -427,8 +745,8 @@
 
 .card-stack-top-badge {
   position: absolute;
-  top: -4px;
-  left: calc(10px + var(--last-offset, 0px) + 92px);
+  top: 2px;
+  left: calc(12px + var(--last-offset, 0px) + 92px);
   z-index: 40;
   min-width: 28px;
   height: 28px;
@@ -452,30 +770,26 @@
   transform: scale(0.6);
 }
 
-/* Mobile refinements */
 @media (max-width: 720px) {
-  .in-game .bank .token-row {
-    gap: 12px 6px;
-    padding: 12px 2px 8px;
-  }
-
   .card-stack-group:not(.is-open) .card-stack-pile {
-    min-height: 140px;
+    min-height: 146px;
   }
 
   .card-stack-group:not(.is-open) .card-stack-pile > .development {
     width: 96px;
     min-height: 120px;
-    left: calc(6px + var(--vi, 0) * 14px);
+    left: calc(8px + var(--vi, 0) * 14px);
   }
 
   .card-stack-top-badge {
-    left: calc(6px + var(--last-offset, 0px) + 74px);
+    left: calc(8px + var(--last-offset, 0px) + 74px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .coin-tower-slot,
   .coin-stack > i,
+  .mini-coin-stack,
   .mini-coin-stack > i,
   .card-stack-layers > i,
   .card-stack-group > .card-stack-pile > .development,

@@ -1,6 +1,6 @@
-/* Purely additive visual enhancement layer for Gem Merchant Classic:
- * 1. Physical stacked coins in the bank and every player panel (with counts).
- * 2. Physical card-stack thickness on discount badges and market decks.
+/* Boundary-safe additive visual enhancement layer for Gem Merchant Classic:
+ * 1. Physical stacked coins in reserved tower slots (bank) & auto-sized player cells.
+ * 2. Physical card stacks inside reserved discount badge slots & tight deck edges.
  * 3. Click-to-spread stacked cards grouped by color inside the collection modal.
  *
  * Leaves original app-PNHUELO3.js event delegation, API sync, audio, and flights intact.
@@ -29,13 +29,25 @@
 
   function ensureCoinStack(disc, count) {
     const layers = Math.max(0, Math.min(count - 1, 6));
-    const step = 3.5;
+    const step = 3;
     const lift = layers * step;
+
     const btn = disc.closest('.token-button');
     if (btn) {
       btn.dataset.coinCount = String(count);
-      btn.style.setProperty('--coin-lift', `${lift}px`);
     }
+
+    // Wrap .token-disc in .coin-tower-slot so vertical space is RESERVED inside the button.
+    let slot = disc.parentElement?.classList.contains('coin-tower-slot')
+      ? disc.parentElement
+      : null;
+    if (!slot) {
+      slot = document.createElement('div');
+      slot.className = 'coin-tower-slot';
+      disc.parentNode.insertBefore(slot, disc);
+      slot.appendChild(disc);
+    }
+    slot.style.setProperty('--coin-lift', `${lift}px`);
 
     let stack = disc.querySelector(':scope > .coin-stack');
     if (layers === 0) {
@@ -58,9 +70,12 @@
     }
   }
 
-  function ensureMiniCoinStack(container, count, maxVisual) {
+  function ensureMiniCoinStack(container, count, maxVisual, isDock) {
     const shown = Math.max(0, Math.min(count, maxVisual));
-    const step = maxVisual >= 6 && container.closest('.my-assets') ? 3.2 : 2.3;
+    const discHeight = isDock ? 8 : 5;
+    const step = isDock ? 3.2 : 2.2;
+    const totalHeight = shown === 0 ? (isDock ? 9 : 7) : discHeight + (shown - 1) * step + 2;
+
     let stack = container.querySelector(':scope > .mini-coin-stack');
     if (!stack) {
       stack = document.createElement('span');
@@ -70,6 +85,7 @@
     }
     stack.classList.toggle('is-empty', count === 0);
     stack.dataset.count = String(count);
+    stack.style.setProperty('--mc-height', `${totalHeight}px`);
     stack.title = `${count} coin${count === 1 ? '' : 's'}`;
 
     if (stack.children.length !== shown) {
@@ -77,8 +93,47 @@
       for (let i = 0; i < shown; i++) {
         const disc = document.createElement('i');
         disc.style.setProperty('--mc-bottom', `${i * step}px`);
-        disc.style.setProperty('--mc-hover', `${i * 1.4}px`);
         stack.appendChild(disc);
+      }
+    }
+  }
+
+  function ensureCardStackSlot(discBtn, cardCount, isDock) {
+    const layers = Math.max(0, Math.min(cardCount - 1, 4));
+    const step = isDock ? 2.2 : 1.8;
+    const pad = layers * step;
+
+    let slot = discBtn.parentElement?.classList.contains('card-stack-slot')
+      ? discBtn.parentElement
+      : null;
+    if (!slot) {
+      slot = document.createElement('span');
+      slot.className = 'card-stack-slot';
+      discBtn.parentNode.insertBefore(slot, discBtn);
+      slot.appendChild(discBtn);
+    }
+    slot.style.setProperty('--cs-pad-x', `${pad}px`);
+    slot.style.setProperty('--cs-pad-y', `${pad}px`);
+
+    discBtn.dataset.cardCount = String(cardCount);
+    let stack = discBtn.querySelector(':scope > .card-stack-layers');
+    if (layers === 0) {
+      stack?.remove();
+      return;
+    }
+    if (!stack) {
+      stack = document.createElement('span');
+      stack.className = 'card-stack-layers';
+      stack.setAttribute('aria-hidden', 'true');
+      discBtn.prepend(stack);
+    }
+    if (stack.children.length !== layers) {
+      stack.textContent = '';
+      for (let i = 1; i <= layers; i++) {
+        const card = document.createElement('i');
+        card.style.setProperty('--cs-x', `${i * step}px`);
+        card.style.setProperty('--cs-y', `${-i * step}px`);
+        stack.appendChild(card);
       }
     }
   }
@@ -96,39 +151,16 @@
   function decoratePlayers(root) {
     const resources = root.querySelectorAll('.rival-resource[data-resource-color]');
     for (const res of resources) {
+      const inDock = Boolean(res.closest('.my-assets'));
+
       const countEl = res.querySelector('.rival-token-count');
       if (countEl) {
-        const tokenCount = parseCount(countEl);
-        const inDock = Boolean(res.closest('.my-assets'));
-        ensureMiniCoinStack(countEl, tokenCount, inDock ? 7 : 5);
-        countEl.classList.add('has-mini-coins');
+        ensureMiniCoinStack(countEl, parseCount(countEl), inDock ? 7 : 5, inDock);
       }
 
       const discBtn = res.querySelector('.rival-discount');
       if (discBtn) {
-        const cardCount = parseCount(discBtn);
-        discBtn.dataset.cardCount = String(cardCount);
-        const layers = Math.max(0, Math.min(cardCount - 1, 5));
-        let stack = discBtn.querySelector(':scope > .card-stack-layers');
-        if (layers === 0) {
-          stack?.remove();
-        } else {
-          if (!stack) {
-            stack = document.createElement('span');
-            stack.className = 'card-stack-layers';
-            stack.setAttribute('aria-hidden', 'true');
-            discBtn.prepend(stack);
-          }
-          if (stack.children.length !== layers) {
-            stack.textContent = '';
-            for (let i = 1; i <= layers; i++) {
-              const card = document.createElement('i');
-              card.style.setProperty('--cs-x', `${i * 2.2}px`);
-              card.style.setProperty('--cs-y', `${-i * 2.2}px`);
-              stack.appendChild(card);
-            }
-          }
-        }
+        ensureCardStackSlot(discBtn, parseCount(discBtn), inDock);
       }
     }
 
@@ -137,7 +169,7 @@
       const countEl = gold.querySelector(':scope > b');
       if (!countEl) continue;
       const inDock = Boolean(gold.closest('.my-assets'));
-      ensureMiniCoinStack(countEl, parseCount(countEl), inDock ? 5 : 4);
+      ensureMiniCoinStack(countEl, parseCount(countEl), inDock ? 5 : 4, inDock);
     }
   }
 
@@ -145,7 +177,7 @@
     const decks = root.querySelectorAll('.market .deck[data-tier]');
     for (const deck of decks) {
       const count = parseCount(deck.querySelector('b'));
-      const layers = count === 0 ? 0 : Math.min(5, Math.max(1, Math.ceil(count / 7)));
+      const layers = count === 0 ? 0 : Math.min(4, Math.max(1, Math.ceil(count / 9)));
       deck.dataset.deckLayers = String(layers);
       let thickness = deck.querySelector(':scope > .deck-thickness');
       if (layers === 0) {
@@ -162,8 +194,8 @@
         thickness.textContent = '';
         for (let i = 1; i <= layers; i++) {
           const sheet = document.createElement('i');
-          sheet.style.setProperty('--dt-x', `${i * 2.2}px`);
-          sheet.style.setProperty('--dt-y', `${i * 2.2}px`);
+          sheet.style.setProperty('--dt-x', `${i * 1.5}px`);
+          sheet.style.setProperty('--dt-y', `${i * 1.5}px`);
           thickness.appendChild(sheet);
         }
       }
@@ -204,7 +236,6 @@
     const title = modal.querySelector('#modal-title')?.textContent || 'collection';
     const groupKeys = [...byColor.keys()].map((c) => `${title}:${c}`);
 
-    // Toolbar: Spread all / Stack all
     const toolbar = document.createElement('div');
     toolbar.className = 'collection-stack-toolbar';
     const summary = document.createElement('span');
