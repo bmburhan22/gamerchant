@@ -158,7 +158,8 @@
   transform: translateY(-3px);
 }
 
-/* Individual stacked coin rims tucked strictly beneath the top disc */
+/* Solid, opaque 3D stacked coin rims — zero Venn-diagram intersections.
+   Each underneath coin has a dark separator groove so every coin is countable at a glance. */
 .coin-stack {
   position: absolute;
   inset: 0;
@@ -172,10 +173,28 @@
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: linear-gradient(90deg, var(--c-edge), var(--c-side) 28%, var(--c-face) 50%, var(--c-side) 72%, var(--c-edge));
-  border: 1px solid color-mix(in srgb, var(--c-edge) 75%, #fff 25%);
-  box-shadow: 0 1px 2px #0005;
+  background: linear-gradient(
+    90deg,
+    var(--c-edge) 0%,
+    var(--c-side) 18%,
+    color-mix(in srgb, var(--c-face) 78%, var(--c-side)) 35%,
+    var(--c-side) 60%,
+    var(--c-edge) 100%
+  );
+  border: 0;
+  box-shadow:
+    inset 0 -1px 0 color-mix(in srgb, var(--c-edge) 85%, #000),
+    0 1.5px 0 color-mix(in srgb, var(--c-edge) 70%, #000),
+    0 2px 3px rgba(0, 0, 0, 0.45);
   transform: translateY(var(--slice-y, 0px));
+  z-index: calc(10 - var(--slice-i, 0));
+}
+
+.in-game .bank .token-disc {
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.35),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.35),
+    0 1.5px 0 rgba(0, 0, 0, 0.65);
 }
 
 .token-button.white { --c-face: var(--coin-white-face); --c-side: var(--coin-white-side); --c-edge: var(--coin-white-edge); }
@@ -415,7 +434,17 @@
   transform: translate(-1px, 1px);
 }
 
-/* Mini coin count + stack: vertically paired inside its own grid cell (never collides horizontally!) */
+/* Mini coin count + stack: crisp solid cylindrical chips above baseline-aligned count */
+.rival-resource,
+.in-game .opponent .rival-resource {
+  align-items: end;
+}
+
+.rival-resource > .gem,
+.in-game .opponent .rival-resource > .gem {
+  align-self: center;
+}
+
 .rival-resource .rival-token-count,
 .in-game .opponent .rival-token-count,
 .rival-gold > b,
@@ -423,8 +452,8 @@
   display: flex;
   flex-direction: column-reverse;
   align-items: center;
-  justify-content: flex-end;
-  gap: 2px;
+  justify-content: flex-start;
+  gap: 3px;
   font-size: 13px;
   font-weight: 600;
   line-height: 1;
@@ -438,16 +467,17 @@
 .my-assets .rival-gold > b,
 .in-game .my-assets .rival-gold > b {
   font-size: 18px;
-  gap: 3px;
+  gap: 4px;
 }
 
 .mini-coin-stack {
   position: relative;
   display: block;
-  width: 16px;
+  width: 18px;
   height: var(--mc-height, 6px);
   flex: none;
   pointer-events: none;
+  isolation: isolate;
   transition: height 0.2s ease;
 }
 
@@ -455,31 +485,34 @@
   width: 24px;
 }
 
+/* Empty (0 coins): clean flat coin-tray shadow sitting right on the baseline — no floating dotted oval */
 .mini-coin-stack.is-empty {
+  height: 4px;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  height: 7px;
 }
 
 .mini-coin-stack.is-empty::after {
   content: "";
-  width: 12px;
-  height: 5px;
-  border-radius: 50%;
-  border: 1px dashed currentColor;
-  opacity: 0.35;
+  width: 13px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.08);
+  border: 0;
 }
 
 .my-assets .mini-coin-stack.is-empty {
-  height: 9px;
+  height: 5px;
 }
 
 .my-assets .mini-coin-stack.is-empty::after {
   width: 18px;
-  height: 7px;
+  height: 4px;
 }
 
+/* Underneath coins: solid opaque cylindrical sides with crisp dark separator groove */
 .mini-coin-stack > i {
   position: absolute;
   left: 50%;
@@ -488,16 +521,53 @@
   height: 5px;
   transform: translateX(-50%);
   border-radius: 50%;
-  background: radial-gradient(ellipse at 35% 30%, color-mix(in srgb, var(--c-face) 80%, #fff), var(--c-side) 75%, var(--c-edge));
-  border: 1px solid color-mix(in srgb, var(--c-face) 55%, #fff 45%);
-  box-shadow: 0 1.5px 0 var(--c-edge);
+  z-index: calc(var(--mc-i, 0) + 1);
+  background: linear-gradient(
+    90deg,
+    var(--c-edge) 0%,
+    var(--c-side) 30%,
+    color-mix(in srgb, var(--c-face) 65%, var(--c-side)) 50%,
+    var(--c-side) 70%,
+    var(--c-edge) 100%
+  );
+  border: 0;
+  box-shadow:
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+    0 2px 0 var(--c-edge),
+    0 2.5px 0 rgba(0, 0, 0, 0.55);
   transition: bottom 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Top coin ONLY: glossy beveled metallic face occluding everything underneath */
+.mini-coin-stack > i.is-top {
+  background: radial-gradient(
+    ellipse at 38% 35%,
+    color-mix(in srgb, var(--c-face) 90%, #fff) 0%,
+    var(--c-face) 55%,
+    var(--c-side) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 2px 0 var(--c-edge),
+    0 2.5px 0 rgba(0, 0, 0, 0.55);
+}
+
 .my-assets .mini-coin-stack > i {
-  width: 22px;
-  height: 8px;
-  box-shadow: 0 2px 0 var(--c-edge), 0 3px 3px #0005;
+  width: 21px;
+  height: 7px;
+  box-shadow:
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+    0 2.5px 0 var(--c-edge),
+    0 3.2px 0 rgba(0, 0, 0, 0.55);
+}
+
+.my-assets .mini-coin-stack > i.is-top {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 2.5px 0 var(--c-edge),
+    0 3.2px 0 rgba(0, 0, 0, 0.55);
 }
 
 /* Gold slot cleanly matched to sibling cards */

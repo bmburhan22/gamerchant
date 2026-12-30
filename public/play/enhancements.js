@@ -29,7 +29,7 @@
 
   function ensureCoinStack(disc, count) {
     const layers = Math.max(0, Math.min(count - 1, 6));
-    const step = 2.5;
+    const step = 3.5;
     const lift = layers * step;
 
     const btn = disc.closest('.token-button');
@@ -64,6 +64,7 @@
       stack.textContent = '';
       for (let i = 1; i <= layers; i++) {
         const slice = document.createElement('i');
+        slice.style.setProperty('--slice-i', String(i));
         slice.style.setProperty('--slice-y', `${i * step}px`);
         stack.appendChild(slice);
       }
@@ -72,9 +73,9 @@
 
   function ensureMiniCoinStack(container, count, maxVisual, isDock) {
     const shown = Math.max(0, Math.min(count, maxVisual));
-    const discHeight = isDock ? 8 : 5;
-    const step = isDock ? 3.2 : 2.2;
-    const totalHeight = shown === 0 ? (isDock ? 9 : 7) : discHeight + (shown - 1) * step + 2;
+    const discHeight = isDock ? 7 : 5;
+    const step = isDock ? 4.2 : 3.1;
+    const totalHeight = shown === 0 ? (isDock ? 5 : 4) : discHeight + (shown - 1) * step + 3;
 
     let stack = container.querySelector(':scope > .mini-coin-stack');
     if (!stack) {
@@ -92,6 +93,8 @@
       stack.textContent = '';
       for (let i = 0; i < shown; i++) {
         const disc = document.createElement('i');
+        if (i === shown - 1) disc.className = 'is-top';
+        disc.style.setProperty('--mc-i', String(i));
         disc.style.setProperty('--mc-bottom', `${i * step}px`);
         stack.appendChild(disc);
       }
