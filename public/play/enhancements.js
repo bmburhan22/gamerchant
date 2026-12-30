@@ -29,7 +29,7 @@
 
   function ensureCoinStack(disc, count) {
     const layers = Math.max(0, Math.min(count - 1, 6));
-    const step = 3;
+    const step = 2.5;
     const lift = layers * step;
 
     const btn = disc.closest('.token-button');
