@@ -315,8 +315,31 @@
 
   .in-game .bank-action > .selection-summary {
     flex: none;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
     gap: 4px;
+    height: 18px;
+    min-height: 18px;
     font-size: 9px;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .in-game .bank-action > .selection-summary > span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  .in-game .bank-action > .selection-summary .text-button {
+    white-space: nowrap;
+    flex: none;
+    font-size: 9px;
+    line-height: 1;
   }
 }
 
@@ -1332,6 +1355,22 @@ dialog.modal.modal-collection {
     flex-wrap: wrap;
     gap: 5px;
     height: auto !important;
+  }
+
+  .in-game .bank-action > .selection-summary {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    height: 18px;
+    min-height: 18px;
+    white-space: nowrap;
+    line-height: 1;
+  }
+
+  .in-game .bank-action > .selection-summary > span {
+    white-space: nowrap;
   }
 
   .in-game .bank-action .main-pass-btn {

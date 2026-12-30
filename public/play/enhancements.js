@@ -380,6 +380,16 @@
   function ensureMainPassButton(app) {
     const bankAction = app.querySelector('.bank .bank-action');
     if (!bankAction) return;
+
+    // Keep selection summary strictly single-line so selecting coins never shifts the bank height.
+    const summarySpan = bankAction.querySelector('.selection-summary > span');
+    if (summarySpan) {
+      const m = summarySpan.textContent?.match(/Selected\s+(\d+)\s+tokens?/i);
+      if (m) {
+        summarySpan.textContent = `${m[1]} selected`;
+      }
+    }
+
     if (bankAction.querySelector(':scope > .main-pass-btn')) return;
 
     const btn = document.createElement('button');
