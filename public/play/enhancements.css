@@ -27,8 +27,8 @@
 /* ---------- 0. Dynamic Outer Layout Space (Desktop & Tablet) ---------- */
 @media (min-width: 1001px) {
   .in-game .game {
-    --rail: clamp(260px, 21vw, 330px);
-    grid-template-rows: 30px minmax(0, 1fr) minmax(148px, auto);
+    --rail: clamp(275px, 21vw, 330px);
+    grid-template-rows: 30px minmax(0, 1fr) minmax(144px, auto);
   }
 
   .in-game .arena {
@@ -39,22 +39,37 @@
   .in-game .opponents {
     overflow-y: auto;
     overflow-x: hidden;
-    gap: 8px;
+    gap: 10px;
   }
 
   .in-game .opponent {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    height: auto;
+    min-height: max-content;
+    flex: none;
+    container-type: inline-size;
+    padding: 10px 11px 9px;
+    gap: 8px;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  .in-game .opponent .rival-collections {
+    margin-top: 0;
+    padding-top: 6px;
     height: auto;
     min-height: 0;
     flex: none;
-    container-type: inline-size;
-    padding: 9px 10px;
-    gap: 8px;
   }
 
   .in-game .my-dock {
+    grid-column: 2 / -1;
     height: auto;
     min-height: 0;
-    grid-template-columns: minmax(150px, 190px) minmax(0, 1fr) minmax(240px, 275px);
+    grid-template-columns: minmax(140px, 180px) minmax(0, 1fr) minmax(240px, 280px);
     gap: 18px;
     padding: 10px 16px;
     align-items: center;
@@ -184,8 +199,10 @@
 }
 
 @media (min-width: 1001px) {
-  /* Fix desktop bank grid: original CSS reserved an 18px row for a removed .table-label,
-     which crushed all 6 coins into an 18px slot so only White Diamond was visible. */
+  /* Fix desktop bank grid:
+     1) Original CSS reserved an 18px row for a removed .table-label.
+     2) Original CSS left .token-row as display:flex with height:100% buttons,
+        causing White Diamond to consume all 558px and clip the other 5 coins. */
   .in-game .bank {
     grid-column: 2;
     grid-row: 1;
@@ -199,6 +216,7 @@
   }
 
   .in-game .bank .token-row {
+    display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: repeat(6, minmax(0, 1fr));
     gap: 2px;
@@ -207,6 +225,7 @@
     height: 100%;
     overflow: hidden;
     align-items: center;
+    justify-items: center;
   }
 
   .in-game .bank .token-button {
@@ -218,8 +237,8 @@
   }
 
   .in-game .bank .token-disc {
-    width: clamp(28px, 6.2cqh, 46px);
-    height: clamp(28px, 6.2cqh, 46px);
+    width: clamp(32px, 6.6cqh, 52px);
+    height: clamp(32px, 6.6cqh, 52px);
   }
 
   .in-game .bank .token-button > span {
