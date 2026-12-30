@@ -1,0 +1,1 @@
+var e=document.querySelector(".type-nav");e&&(document.addEventListener("click",t=>{(!e.contains(t.target)||t.target.closest("a"))&&(e.open=!1)}),document.addEventListener("keydown",t=>{t.key==="Escape"&&e.open&&(e.open=!1,e.querySelector("summary").focus())}));
