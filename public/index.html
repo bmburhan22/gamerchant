@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101b1b">
+<title>Gamerchant — The Gem Trading Table</title><link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="site-header">
+  <button class="brand" id="brandHome" aria-label="Back to lobby"><span class="brand-gem">◆</span><span>GAMERCHANT<small>THE GEM TRADING TABLE</small></span></button>
+  <nav><button id="navLobby">Game lobby</button><button id="rulesBtn">How to play</button></nav>
+  <div class="header-right"><span id="connection" class="connection"><i></i>Connecting</span><button class="icon-button" id="soundBtn" title="Sound effects">♫</button></div>
+</header>
+<main id="app" class="app"></main>
+<div id="toast" class="toast" role="status"></div>
+<dialog id="rulesDialog" class="modal"><form method="dialog"><button class="close">×</button><p class="eyebrow">CLASSIC RULES</p><h2>How to play</h2><ul><li>Take 3 different gems, or 2 of one colour if at least 4 remain in the bank.</li><li>Spend gems to buy development cards. Each card gives a permanent discount; some also score prestige.</li><li>Reserve one face-up card or a blind card from a deck. Gain a gold wildcard if one is available. You may hold up to 3 reserved cards.</li><li>Keep at most 10 tokens. If you exceed 10, discard down before your turn ends.</li><li>Nobles visit automatically when you meet their bonus requirements. Choose one if several qualify.</li><li>At 15 prestige, finish the round so everyone has had the same number of turns. Most prestige wins; ties go to the player with fewer purchased cards.</li></ul><button class="primary" value="close">Got it</button></form></dialog>
+<script src="/app.js" defer></script>
+</body></html>
