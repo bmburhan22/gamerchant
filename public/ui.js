@@ -1,7 +1,7 @@
 const C=COLORS,T=TOKENS,N=NAMES,S=SYMBOL,E=esc;
 window.gemIcon=c=>`<span class="gem gem-cut-${c}">${S[c]}</span>`;
 window.costMarkup=o=>C.filter(c=>o?.[c]).map(c=>`<span class="cost-chip ${c}">${gemIcon(c)}<b>${o[c]}</b></span>`).join('');
-window.rivalAssets=p=>`<div class="rival-assets">${C.map(c=>`<div class="rival-resource ${c}"><button class="rival-discount" tabindex="-1">${p.cards.filter(x=>x.color===c).length}</button><b>${p.gems[c]}</b>${gemIcon(c)}</div>`).join('')}<div class="rival-gold">${gemIcon('gold')}<b>${p.gems.gold}</b></div></div>`;
+window.rivalAssets=p=>`<div class="rival-assets">${C.map(c=>`<div class="rival-resource ${c}"><button class="rival-discount" tabindex="-1">${p.cards.filter(x=>x.color===c).length}</button><b class="rival-token-count">${p.gems[c]}</b>${gemIcon(c)}</div>`).join('')}<div class="rival-gold">${gemIcon('gold')}<b>${p.gems.gold}</b></div></div>`;
 window.cardView = (c,small=false,index=null,reserved=false)=>{if(!c)return '';let can=afford(me(),c);return `<button class="development ${c.color} ${small?'small-card':''} ${can?'affordable':''} ${selectedCard?.id===c.id?'selected':''}" data-card="${c.id}" data-tier="${c.tier}" data-index="${index??''}" data-reserved="${reserved?'1':'0'}"><div class="card-top"><b class="prestige">${c.points||'·'}</b><span class="bonus-gem">${gemIcon(c.color)}</span></div><div class="card-art">${gemIcon(c.color)}</div><div class="card-bottom"><div class="costs">${costMarkup(c.cost)}</div></div></button>`};
 window.renderGame=function(){
 app.className='game';let g=room.game,p=me(),cur=g.players[g.turn],my=cur.id===p.id,req=Math.min(3,C.filter(c=>g.bank[c]>0).length),action='';
