@@ -1,17 +1,51 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101b1b">
-<title>Gamerchant — The Gem Trading Table</title><link rel="stylesheet" href="/style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101b1b">
+<title>Gamerchant — The Gem Trading Table</title>
+<link rel="icon" href="https://gemerchant.org/immutable/static/favicon-a6294b21eb56cf8c.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="https://gemerchant.org/immutable/css/site-17b4d09569153078.css">
+<style>
+#app.app .lobby{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;max-width:1040px;margin:8vh auto 0;padding:0;text-align:left}
+#app.app .hero{display:block;min-height:0;padding:0}
+#app.app .hero h1{font:500 clamp(42px,6vw,72px)/.98 Georgia,serif;letter-spacing:0;margin:16px 0}
+#app.app .hero p{max-width:440px}
+#app.app .panel{background:linear-gradient(145deg,#1d302d,#152321);border:1px solid #34504a;border-radius:14px;padding:26px;box-shadow:0 16px 40px #0005;text-align:left}
+#app.game .rival-reserved{display:flex;justify-content:space-between;gap:5px;color:#92ab7e;font-size:8px}
+#app.game span.gem{display:inline-grid;place-items:center;width:24px;height:24px;clip-path:polygon(25% 0,75% 0,100% 28%,83% 83%,50% 100%,17% 83%,0 28%);font:700 12px Georgia,serif;color:#f6f0dc;background:linear-gradient(145deg,#b9c7b9,#4e6c59);text-shadow:0 1px 3px #0008}
+#app.game span.gem-cut-white{background:linear-gradient(145deg,#fff,#879a91);color:#34443c}
+#app.game span.gem-cut-blue{background:linear-gradient(145deg,#a6dbff,#194970)}
+#app.game span.gem-cut-green{background:linear-gradient(145deg,#b8ebc8,#165b43)}
+#app.game span.gem-cut-red{background:linear-gradient(145deg,#ffc3b3,#842d3e)}
+#app.game span.gem-cut-black{background:linear-gradient(145deg,#94a2b0,#090d14)}
+#app.game span.gem-cut-gold{background:linear-gradient(145deg,#fff0b0,#866227)}
+#app.game .rival-resource>.gem{grid-column:1/-1;width:20px;height:20px}
+#app.game .token-disc>.gem{width:30px;height:30px}
+#app.game .card-art>.gem{width:74px;height:74px}
+#app.game .bonus-gem .gem{width:30px;height:30px}
+#app.game .cost-chip>.gem{width:14px;height:14px}
+#app.game .noble-art{background-image:url(https://gemerchant.org/immutable/media/art-d8dfdf1e95200618/noble-atlas.png)}
+@media(max-width:760px){#app.app .lobby{grid-template-columns:1fr;gap:28px;margin:32px auto 0}#app.app .hero h1{font-size:48px}}
+</style>
 </head>
-<body>
+<body class="in-game">
+<div id="app-shell">
 <header class="site-header">
-  <button class="brand" id="brandHome" aria-label="Back to lobby"><span class="brand-gem">◆</span><span>GAMERCHANT<small>THE GEM TRADING TABLE</small></span></button>
-  <nav><button id="navLobby">Game lobby</button><button id="rulesBtn">How to play</button></nav>
-  <div class="header-right"><span id="connection" class="connection"><i></i>Connecting</span><button class="icon-button" id="soundBtn" title="Sound effects">♫</button></div>
+<button class="brand" id="brandHome" data-do="home" aria-label="Back to game lobby">
+<svg class="gem gem-cut-green" viewBox="0 0 100 100" aria-hidden="true"><path d="M27 8h46l13 14v56L73 92H27L14 78V22z" fill="#359b66" stroke="#b8ebc8" stroke-width="1.5"></path><path d="M27 8h46L63 26H37zM14 22l23 4v48L14 78z" fill="#b8ebc8"></path><path d="m73 8 13 14v56L63 74V26zM27 92h46L63 74H37z" fill="#165b43"></path><path d="M37 26h26v48H37z" fill="#359b66"></path><path d="M27 8v84m46-84v84M14 22h72M14 78h72M37 26h26v48H37z" fill="none" stroke="#b8ebc8" stroke-opacity=".4"></path></svg>
+<span>GEM MERCHANT<small>THE GEM TRADING TABLE</small></span>
+</button>
+<nav><a class="nav-link" href="/">Home</a><button class="nav-link" id="navLobby" data-do="home">Game lobby</button><button class="nav-link" id="rulesBtn" data-do="rules">How to play <span>↗</span></button></nav>
+<div class="header-right"><span id="connection" class="connection"><i></i>Connecting</span><button class="icon-button" id="soundBtn" data-do="sound" aria-label="Sound settings" title="Sound settings">♫</button></div>
 </header>
 <main id="app" class="app"></main>
-<div id="toast" class="toast" role="status"></div>
-<dialog id="rulesDialog" class="modal"><form method="dialog"><button class="close">×</button><p class="eyebrow">CLASSIC RULES</p><h2>How to play</h2><ul><li>Take 3 different gems, or 2 of one colour if at least 4 remain in the bank.</li><li>Spend gems to buy development cards. Each card gives a permanent discount; some also score prestige.</li><li>Reserve one face-up card or a blind card from a deck. Gain a gold wildcard if one is available. You may hold up to 3 reserved cards.</li><li>Keep at most 10 tokens. If you exceed 10, discard down before your turn ends.</li><li>Nobles visit automatically when you meet their bonus requirements. Choose one if several qualify.</li><li>At 15 prestige, finish the round so everyone has had the same number of turns. Most prestige wins; ties go to the player with fewer purchased cards.</li></ul><button class="primary" value="close">Got it</button></form></dialog>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<dialog id="rulesDialog" class="modal"><form method="dialog"><button class="close">×</button><p class="eyebrow">CLASSIC RULES</p><h2>How to play</h2><ul><li>Take 3 different gems, or 2 of one colour if at least 4 remain in the bank.</li><li>Spend gems to buy development cards. Each card gives a permanent discount; some also score prestige.</li><li>Reserve one face-up card or a blind card from a deck. Gain a gold wildcard if one is available. You may hold up to 3 reserved cards.</li><li>Keep at most 10 tokens. If you exceed 10, discard down before your turn ends.</li><li>Nobles visit automatically when you meet their bonus requirements. Choose one if several qualify.</li><li>At 15 prestige, finish the round so everyone has had the same number of turns. Most prestige wins; ties go to the player with fewer purchased cards.</li></ul><button class="button primary" value="close">Got it</button></form></dialog>
 <script src="/app.js" defer></script>
-</body></html>
+<script src="/ui.js" defer></script>
+</body>
+</html>
