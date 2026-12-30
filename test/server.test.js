@@ -70,7 +70,14 @@ test('serves exact gemerchant landing, play shell, immutable assets, and audio R
   const play = await req('/play/?room=ABC234');
   assert.equal(play.status, 200);
   assert.match(play.data, /app-PNHUELO3\.js/);
+  assert.match(play.data, /\/play\/enhancements\.css/);
+  assert.match(play.data, /\/play\/enhancements\.js/);
   assert.doesNotMatch(play.data, /umami-rho-khaki/);
+
+  for (const enh of ['/play/enhancements.css', '/play/enhancements.js']) {
+    const r = await fetch(base + enh);
+    assert.equal(r.status, 200, `Expected 200 for ${enh}`);
+  }
 
   for (const asset of [
     '/immutable/css/site-ce11de04e01e2b8e.css',
