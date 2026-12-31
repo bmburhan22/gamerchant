@@ -1032,10 +1032,16 @@ dialog.modal.modal-collection {
   min-width: 0;
 }
 
+/* Hide duplicate top history bar when inline History under nobles is shown */
 .in-game .game-heading .live-activity {
-  min-height: 22px;
-  padding: 2px 10px;
-  font-size: 11px;
+  display: none !important;
+}
+
+/* On ultra-short desktop windows where inline History hides, bring the top history bar back */
+@media (min-width: 1001px) and (max-height: 620px) {
+  .in-game .game-heading .live-activity {
+    display: flex !important;
+  }
 }
 
 /* Main-screen "No action: Pass" button right in .bank-action (always accessible on desktop & mobile) */
