@@ -530,9 +530,8 @@ function applyAction(game, player, action) {
       player.gems[c] += 2;
       addLog(game, `${player.name} took ${formatGems(gems)}`);
     } else {
-      const required = Math.min(3, availableColors);
-      if (sum !== required || selected.some((c) => gems[c] !== 1)) {
-        throw new Error(`Take ${required} different gem colors or 2 of one color with 4+ left`);
+      if (sum < 1 || sum > 3 || selected.some((c) => gems[c] !== 1)) {
+        throw new Error('Take 1 to 3 different gem colors or 2 of one color with 4+ left');
       }
       for (const c of selected) {
         if (game.bank[c] < 1) throw new Error('That gem pile is empty');
