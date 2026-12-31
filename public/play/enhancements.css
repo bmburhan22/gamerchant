@@ -37,9 +37,11 @@
   }
 
   .in-game .opponents {
+    display: flex !important;
+    flex-direction: column !important;
     overflow-y: auto;
     overflow-x: hidden;
-    gap: 10px;
+    gap: 10px !important;
   }
 
   .in-game .opponent {
@@ -68,11 +70,21 @@
   .in-game .my-dock {
     grid-column: 2 / -1;
     height: auto;
-    min-height: 0;
+    min-height: 156px;
     grid-template-columns: minmax(140px, 180px) minmax(0, 1fr) minmax(240px, 280px);
     gap: 18px;
-    padding: 10px 16px;
+    padding: 12px 18px;
     align-items: center;
+  }
+
+  .in-game .my-assets .rival-resource {
+    padding: 10px 8px 9px;
+    gap: 8px 6px;
+  }
+
+  .in-game .my-assets .rival-gold {
+    padding: 10px 6px 9px;
+    gap: 8px;
   }
 }
 
@@ -313,8 +325,31 @@
 
   .in-game .bank-action > .selection-summary {
     flex: none;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
     gap: 4px;
+    height: 18px;
+    min-height: 18px;
     font-size: 9px;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .in-game .bank-action > .selection-summary > span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  .in-game .bank-action > .selection-summary .text-button {
+    white-space: nowrap;
+    flex: none;
+    font-size: 9px;
+    line-height: 1;
   }
 }
 
@@ -948,6 +983,469 @@ dialog.modal.modal-collection {
 
   .card-stack-top-badge {
     left: calc(8px + var(--last-offset, 0px) + 74px);
+  }
+}
+
+/* ---------- 5. UX Polish: Top-bar room pill, Pass on main screen, expandable History under Nobles ---------- */
+
+/* Remove 3-dot menu button completely */
+.mobile-table-menu,
+.game-heading-right {
+  display: none !important;
+}
+
+/* Room invite code & copy button inside top header bar */
+.site-header .header-right .room-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid #c9d99f55;
+  background: #1d352a;
+  color: #edf3dd;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  cursor: pointer;
+  flex: none;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.site-header .header-right .room-pill:hover {
+  background: #274738;
+  border-color: #d9c37a;
+}
+
+/* Pull the whole table higher up while keeping "Friends table · Round X" visible */
+.in-game #app {
+  grid-template-rows: 40px minmax(0, 1fr);
+}
+
+.in-game .site-header {
+  height: 40px;
+  min-height: 40px;
+}
+
+.in-game .game-heading {
+  min-height: 22px;
+  gap: 8px;
+}
+
+.in-game .table-title {
+  display: flex !important;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Hide duplicate top history bar when inline History under nobles is shown */
+.in-game .game-heading .live-activity {
+  display: none !important;
+}
+
+/* On ultra-short desktop windows where inline History hides, bring the top history bar back */
+@media (min-width: 1001px) and (max-height: 620px) {
+  .in-game .game-heading {
+    grid-column: 1 / -1 !important;
+  }
+
+  .in-game .arena {
+    grid-row: 2 !important;
+  }
+
+  .in-game .game-heading .live-activity {
+    display: flex !important;
+  }
+}
+
+/* Main-screen "No action: Pass" button right in .bank-action (always accessible on desktop & mobile) */
+.in-game .bank-action .main-pass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  line-height: 1.1;
+  color: #9bb399;
+  padding: 3px 6px;
+  border: 1px solid #9bb39933;
+  border-radius: 4px;
+  background: #15251e;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.in-game .bank-action .main-pass-btn:hover {
+  color: #edf3dd;
+  border-color: #cfdfaa66;
+  background: #1f362c;
+}
+
+/* Inline expandable Game History under the Nobles */
+.inline-history {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid #acc39a2b;
+  border-radius: 7px;
+  background: #10241ee8;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.inline-history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 6px 8px;
+  border-bottom: 1px solid #acc39a1f;
+  background: #142c24;
+  flex: none;
+}
+
+.inline-history-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #e6edd8;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.inline-history-title strong {
+  font-weight: 600;
+}
+
+.inline-history-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #274437;
+  color: #d9e6c7;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.inline-history-toggle {
+  background: none;
+  border: 1px solid #acc39a33;
+  border-radius: 4px;
+  padding: 2px 6px;
+  color: #b7ceb2;
+  font: inherit;
+  font-size: 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex: none;
+}
+
+.inline-history-toggle:hover {
+  color: #fff;
+  border-color: #d6be8366;
+}
+
+.inline-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 8px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  flex: 1;
+  min-height: 0;
+}
+
+.inline-history-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 0;
+  padding: 2px 0;
+  font-size: 10px;
+  line-height: 1.25;
+  color: #cddbc6;
+  border-bottom: 1px solid #acc39a12;
+}
+
+.inline-history-item:last-child {
+  border-bottom: 0;
+}
+
+.inline-history-round {
+  flex: none;
+  font-size: 9px;
+  font-weight: 700;
+  color: #dec884;
+  min-width: 20px;
+}
+
+.inline-history-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.inline-history-empty {
+  margin: 0;
+  font-size: 10px;
+  color: #8ba38c;
+}
+
+/* Desktop layout: heading stays over left rail so market/coins/nobles rise right to the top */
+@media (min-width: 1001px) {
+  .in-game .game {
+    --rail: clamp(275px, 21vw, 330px);
+    grid-template-rows: 22px minmax(0, 1fr) minmax(156px, auto) !important;
+    gap: 6px 20px !important;
+    padding: 4px 20px 10px !important;
+  }
+
+  .in-game .game-heading {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    margin: 0 !important;
+    min-height: 20px !important;
+  }
+
+  .in-game .opponents {
+    grid-column: 1 !important;
+    grid-row: 2 / 4 !important;
+  }
+
+  .in-game .arena {
+    grid-column: 2 / -1 !important;
+    grid-row: 1 / 3 !important;
+    grid-template-columns: minmax(0, 1fr) minmax(88px, 106px) minmax(136px, 178px) !important;
+    gap: 12px !important;
+  }
+
+  .in-game .my-dock {
+    grid-column: 2 / -1 !important;
+    grid-row: 3 !important;
+  }
+
+  .in-game .market {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .in-game .bank {
+    grid-template-rows: minmax(0, 1fr) auto !important;
+  }
+
+  .in-game .bank-action {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 6px 0 2px !important;
+    gap: 5px !important;
+  }
+
+  .in-game .nobles-area {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px;
+    padding: 0 !important;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .in-game .nobles-area > .nobles-row {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 7px !important;
+  }
+
+  .in-game .nobles-area > .nobles-row .noble {
+    flex: none !important;
+    width: 100% !important;
+    height: clamp(80px, 12vh, 108px) !important;
+    aspect-ratio: auto !important;
+    min-height: 80px !important;
+  }
+
+  .in-game .nobles-area > .nobles-row .noble-art {
+    top: -12px !important;
+    height: auto !important;
+    width: 100% !important;
+    aspect-ratio: 4 / 5;
+  }
+
+  .in-game .inline-history {
+    flex: 1 1 0;
+    min-height: 108px;
+  }
+
+  .in-game .inline-history:not(.is-expanded) {
+    flex: 1 1 auto;
+    max-height: 220px;
+  }
+
+  .in-game .inline-history.is-expanded {
+    flex: 1 1 0;
+    max-height: none;
+  }
+
+  .in-game .bank-action .main-pass-btn {
+    width: 100%;
+  }
+}
+
+/* Hide inline sidebar history only on ultra-short desktop windows where nobles fill all vertical space */
+@media (min-width: 1001px) and (max-height: 620px) {
+  .in-game .inline-history {
+    display: none;
+  }
+}
+
+/* Tablet & Mobile layout */
+@media (max-width: 1000px) {
+  .in-game .game {
+    padding: 4px 8px max(8px, env(safe-area-inset-bottom));
+    gap: 5px;
+    grid-template-rows: auto auto minmax(0, 1fr) auto !important;
+  }
+
+  /* Ensure nobles + compact History bar push the market down cleanly instead of overlapping! */
+  .in-game .market-side {
+    display: grid !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
+    gap: 6px !important;
+    min-height: 0 !important;
+  }
+
+  .in-game .arena {
+    grid-template-rows: minmax(0, 1fr) auto !important;
+    gap: 6px !important;
+  }
+
+  .in-game .bank {
+    height: auto !important;
+    min-height: 0 !important;
+    grid-template-rows: auto auto !important;
+    padding: 6px 8px !important;
+    gap: 6px !important;
+  }
+
+  .in-game .game-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 20px;
+  }
+
+  .in-game .table-title h1 {
+    font-size: 14px;
+    margin: 0;
+  }
+
+  .in-game .table-title > span {
+    font-size: 9px;
+  }
+
+  .in-game .game-heading .live-activity {
+    display: none;
+  }
+
+  .in-game .nobles-area {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 5px !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .in-game .nobles-area > .nobles-row {
+    height: auto !important;
+    min-height: 44px !important;
+    flex: none !important;
+  }
+
+  .in-game .inline-history {
+    flex: none;
+  }
+
+  .in-game .inline-history:not(.is-expanded) .inline-history-list {
+    max-height: 44px;
+  }
+
+  .in-game .inline-history.is-expanded .inline-history-list {
+    max-height: 140px;
+  }
+
+  .in-game .bank-action {
+    flex-wrap: wrap;
+    gap: 5px;
+    height: auto !important;
+  }
+
+  .in-game .bank-action > .selection-summary {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    height: 18px;
+    min-height: 18px;
+    white-space: nowrap;
+    line-height: 1;
+  }
+
+  .in-game .bank-action > .selection-summary > span {
+    white-space: nowrap;
+  }
+
+  .in-game .bank-action .main-pass-btn {
+    padding: 4px 8px;
+    font-size: 9px;
+  }
+
+  .site-header {
+    padding: 0 8px !important;
+    gap: 6px;
+  }
+
+  .site-header .header-right {
+    gap: 5px;
+  }
+
+  .site-header .header-right .room-pill {
+    padding: 3px 7px;
+    height: 22px;
+    font-size: 9px;
+    letter-spacing: 0.05em;
+  }
+
+  .site-header .brand small,
+  .site-header .connection {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .in-game .inline-history:not(.is-expanded) .inline-history-list {
+    max-height: 24px;
   }
 }
 

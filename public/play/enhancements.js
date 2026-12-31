@@ -352,30 +352,228 @@
     grid.replaceWith(toolbar, stacksWrap);
   }
 
+  let historyExpanded = false;
+  let cachedHistoryKey = '';
+  let cachedHistoryEntries = [];
+  let historyFetching = false;
+
+  function relocateRoomPill(app) {
+    const headerRight = app.querySelector('.site-header .header-right');
+    const pill = app.querySelector('.game-heading .room-pill');
+    if (headerRight && pill) {
+      // Remove any stale duplicate pill left over from a previous header render
+      for (const old of headerRight.querySelectorAll('.room-pill')) {
+        if (old !== pill) old.remove();
+      }
+      pill.title = 'Click to copy invite link';
+      pill.setAttribute('aria-label', `Room code ${pill.textContent.replace(/[^A-Z0-9]/g, '')} — click to copy invite link`);
+      const conn = headerRight.querySelector('#connection');
+      if (conn) headerRight.insertBefore(pill, conn);
+      else headerRight.prepend(pill);
+    }
+    // Remove 3-dot table menu button completely — its actions live on the main screen now.
+    for (const menuBtn of app.querySelectorAll('.mobile-table-menu')) {
+      menuBtn.remove();
+    }
+  }
+
+  function ensureMainPassButton(app) {
+    const bankAction = app.querySelector('.bank .bank-action');
+    if (!bankAction) return;
+
+    // Keep selection summary strictly single-line so selecting coins never shifts the bank height.
+    const summarySpan = bankAction.querySelector('.selection-summary > span');
+    if (summarySpan) {
+      const m = summarySpan.textContent?.match(/Selected\s+(\d+)\s+tokens?/i);
+      if (m) {
+        summarySpan.textContent = `${m[1]} selected`;
+      }
+    }
+
+    if (bankAction.querySelector(':scope > .main-pass-btn')) return;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'text-button main-pass-btn';
+    btn.dataset.do = 'pass';
+    btn.textContent = 'No action: Pass';
+    btn.title = 'Pass turn when no legal action is available';
+    bankAction.appendChild(btn);
+  }
+
+  function currentRoomCode() {
+    const q = new URLSearchParams(location.search).get('room');
+    if (q && /^[A-Za-z2-9]{6}$/.test(q)) return q.toUpperCase();
+    const pill = document.querySelector('.room-pill');
+    const m = pill?.textContent?.match(/[A-Z2-9]{6}/);
+    return m ? m[0] : '';
+  }
+
+  async function refreshHistoryLog(forceKey) {
+    if (historyFetching) return;
+    const code = currentRoomCode();
+    if (!code) return;
+    let sess = null;
+    try {
+      sess = JSON.parse(localStorage.getItem('session:' + code) || 'null');
+    } catch {}
+    if (!sess?.token) return;
+    historyFetching = true;
+    try {
+      const res = await fetch(`/api/rooms/${code}?lang=en`, {
+        headers: { Authorization: `Bearer ${sess.token}` },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const log = data?.room?.game?.log;
+      if (Array.isArray(log)) {
+        cachedHistoryKey = forceKey;
+        cachedHistoryEntries = log;
+        renderInlineHistoryList();
+      }
+    } catch {
+      // Ignore transient network errors; next board update retries
+    } finally {
+      historyFetching = false;
+    }
+  }
+
+  let lastRenderedHistorySig = '';
+
+  function renderInlineHistoryList() {
+    const panel = document.querySelector('.inline-history');
+    if (!panel) return;
+    const list = panel.querySelector('.inline-history-list');
+    const countBadge = panel.querySelector('.inline-history-count');
+    const toggleBtn = panel.querySelector('.inline-history-toggle');
+    if (!list || !toggleBtn) return;
+
+    const entries = cachedHistoryEntries;
+    const sig = `${historyExpanded ? 1 : 0}|${entries.length}|${entries[0]?.round || ''}|${entries[0]?.text || ''}`;
+    if (sig === lastRenderedHistorySig && list.children.length > 0) return;
+    lastRenderedHistorySig = sig;
+
+    if (countBadge) countBadge.textContent = String(entries.length);
+    const shown = historyExpanded ? entries : entries.slice(0, 5);
+
+    list.textContent = '';
+    if (shown.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'inline-history-empty';
+      empty.textContent = 'Waiting for the first move…';
+      list.appendChild(empty);
+    } else {
+      for (const item of shown) {
+        const row = document.createElement('p');
+        row.className = 'inline-history-item';
+        const rnd = document.createElement('span');
+        rnd.className = 'inline-history-round';
+        rnd.textContent = `R${item.round}`;
+        const txt = document.createElement('span');
+        txt.className = 'inline-history-text';
+        txt.textContent = item.text;
+        row.append(rnd, txt);
+        list.appendChild(row);
+      }
+    }
+
+    panel.classList.toggle('is-expanded', historyExpanded);
+    toggleBtn.textContent = historyExpanded
+      ? 'Top 5 ▲'
+      : entries.length > 5
+        ? `All (${entries.length}) ▼`
+        : 'Expand ▼';
+    toggleBtn.setAttribute('aria-expanded', String(historyExpanded));
+  }
+
+  function ensureInlineHistory(app) {
+    const noblesArea = app.querySelector('.nobles-area');
+    if (!noblesArea) return;
+
+    let panel = noblesArea.querySelector(':scope > .inline-history');
+    if (!panel) {
+      panel = document.createElement('aside');
+      panel.className = `inline-history${historyExpanded ? ' is-expanded' : ''}`;
+      panel.setAttribute('aria-label', 'Recent game history');
+
+      const header = document.createElement('div');
+      header.className = 'inline-history-header';
+
+      const titleBtn = document.createElement('button');
+      titleBtn.type = 'button';
+      titleBtn.className = 'inline-history-title';
+      titleBtn.dataset.do = 'history';
+      titleBtn.title = 'Open full game history modal';
+      const titleText = document.createElement('strong');
+      titleText.textContent = 'History';
+      const countBadge = document.createElement('span');
+      countBadge.className = 'inline-history-count';
+      countBadge.textContent = '0';
+      const openIcon = document.createElement('span');
+      openIcon.setAttribute('aria-hidden', 'true');
+      openIcon.textContent = '↗';
+      titleBtn.append(titleText, countBadge, openIcon);
+
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.className = 'inline-history-toggle';
+      toggleBtn.setAttribute('aria-expanded', String(historyExpanded));
+      toggleBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        historyExpanded = !historyExpanded;
+        renderInlineHistoryList();
+      });
+
+      header.append(titleBtn, toggleBtn);
+
+      const list = document.createElement('div');
+      list.className = 'inline-history-list';
+
+      panel.append(header, list);
+      noblesArea.appendChild(panel);
+    }
+
+    const roundText = app.querySelector('.table-title span')?.textContent?.trim() || '';
+    const latestText = app.querySelector('.live-activity [role="log"]')?.textContent?.trim() || '';
+    const key = `${currentRoomCode()}|${roundText}|${latestText}`;
+    renderInlineHistoryList();
+    if (key !== cachedHistoryKey) {
+      refreshHistoryLog(key);
+    }
+  }
+
   function enhanceAll() {
     if (applying) return;
     applying = true;
+    observer.disconnect();
     try {
       const app = document.getElementById('app');
       if (app) {
+        relocateRoomPill(app);
         decorateBank(app);
         decoratePlayers(app);
         decorateDecks(app);
+        ensureMainPassButton(app);
+        ensureInlineHistory(app);
       }
       decorateCollectionModal();
     } finally {
+      observeTargets();
       applying = false;
     }
   }
 
   const observer = new MutationObserver(() => enhanceAll());
 
-  function boot() {
-    enhanceAll();
+  function observeTargets() {
     const app = document.getElementById('app');
     const modal = document.getElementById('modal');
     if (app) observer.observe(app, { childList: true, subtree: true });
     if (modal) observer.observe(modal, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  }
+
+  function boot() {
+    enhanceAll();
   }
 
   if (document.readyState === 'loading') {
