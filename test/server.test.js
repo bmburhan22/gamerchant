@@ -182,12 +182,46 @@ test('take rules, reserve privacy, gold payment override, stale revision, and di
   });
   assert.equal(goldTake.status, 400);
 
-  // Reject non-maximal take (only 1 gem when 5 piles available)
-  const badTake = await req(`/api/rooms/${room.code}/action?lang=en`, {
+  // Reject taking 0 gems
+  const zeroTake = await req(`/api/rooms/${room.code}/action?lang=en`, {
     token: a.data.token,
-    body: { revision: room.revision, action: { type: 'take', gems: { ...zero(), white: 1 } } },
+    body: { revision: room.revision, action: { type: 'take', gems: zero() } },
   });
-  assert.equal(badTake.status, 400);
+  assert.equal(zeroTake.status, 400);
+
+  // Reject taking 4 different gems
+  const fourTake = await req(`/api/rooms/${room.code}/action?lang=en`, {
+    token: a.data.token,
+    body: { revision: room.revision, action: { type: 'take', gems: { ...zero(), white: 1, blue: 1, green: 1, red: 1 } } },
+  });
+  assert.equal(fourTake.status, 400);
+
+  // Reject mixed 2 of one color + 1 of another
+  const mixedTake = await req(`/api/rooms/${room.code}/action?lang=en`, {
+    token: a.data.token,
+    body: { revision: room.revision, action: { type: 'take', gems: { ...zero(), white: 2, blue: 1 } } },
+  });
+  assert.equal(mixedTake.status, 400);
+
+  // Allow taking 1 gem even when 5 piles are available (flexible rule)
+  const oneTake = await req(`/api/rooms/${room.code}/action?lang=en`, {
+    token: a.data.token,
+    body: { revision: room.revision, action: { type: 'take', gems: { ...zero(), blue: 1 } } },
+  });
+  assert.equal(oneTake.status, 200);
+  room = oneTake.data.room;
+  assert.equal(room.game.bank.blue, 3);
+  assert.equal(room.game.players[0].gems.blue, 1);
+
+  // Guest can take 2 different gems even though 5 colors remain (4 red + 1 green style flexibility)
+  const twoDiff = await req(`/api/rooms/${room.code}/action?lang=en`, {
+    token: b.data.token,
+    body: { revision: room.revision, action: { type: 'take', gems: { ...zero(), red: 1, green: 1 } } },
+  });
+  assert.equal(twoDiff.status, 200);
+  room = twoDiff.data.room;
+  assert.equal(room.game.players[1].gems.red, 1);
+  assert.equal(room.game.players[1].gems.green, 1);
 
   // Valid take 2 same when bank has 4 (2-player start)
   const take2 = await req(`/api/rooms/${room.code}/action?lang=en`, {
